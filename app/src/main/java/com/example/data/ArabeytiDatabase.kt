@@ -26,88 +26,183 @@ abstract class ArabeytiDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: ArabeytiDatabase? = null
 
-        private val MIGRATION_1_2 = object : Migration(1, 2) {
+        internal val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE car_profile ADD COLUMN fuelSpec TEXT NOT NULL DEFAULT ''")
-                db.execSQL("ALTER TABLE car_profile ADD COLUMN oilSpec TEXT NOT NULL DEFAULT ''")
-                db.execSQL("ALTER TABLE car_profile ADD COLUMN oilCapacity TEXT NOT NULL DEFAULT ''")
-                db.execSQL("ALTER TABLE car_profile ADD COLUMN tirePressure TEXT NOT NULL DEFAULT ''")
                 db.execSQL(
                     """
-                    CREATE TABLE IF NOT EXISTS custom_car_specs (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                        brand TEXT NOT NULL,
-                        model TEXT NOT NULL,
-                        years TEXT NOT NULL,
-                        bodyTypeName TEXT NOT NULL,
-                        engine TEXT NOT NULL,
-                        powerHp TEXT NOT NULL,
-                        fuelOctane TEXT NOT NULL,
-                        oilViscosity TEXT NOT NULL,
-                        oilStandard TEXT NOT NULL,
-                        oilCapacityLiters TEXT NOT NULL,
-                        coolantSpec TEXT NOT NULL,
-                        tirePressurePsi TEXT NOT NULL,
-                        oilIntervalKm INTEGER NOT NULL
+                    CREATE TABLE IF NOT EXISTS `car_profile_v2` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `make` TEXT NOT NULL,
+                        `model` TEXT NOT NULL,
+                        `year` INTEGER NOT NULL,
+                        `plate` TEXT NOT NULL,
+                        `currentOdometerKm` INTEGER NOT NULL,
+                        `licenseExpiryMillis` INTEGER NOT NULL,
+                        `insuranceExpiryMillis` INTEGER NOT NULL,
+                        `fuelSpec` TEXT NOT NULL,
+                        `oilSpec` TEXT NOT NULL,
+                        `oilCapacity` TEXT NOT NULL,
+                        `tirePressure` TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO `car_profile_v2` (
+                        `id`, `make`, `model`, `year`, `plate`, `currentOdometerKm`,
+                        `licenseExpiryMillis`, `insuranceExpiryMillis`,
+                        `fuelSpec`, `oilSpec`, `oilCapacity`, `tirePressure`
+                    )
+                    SELECT
+                        `id`, `make`, `model`, `year`, `plate`, `currentOdometerKm`,
+                        `licenseExpiryMillis`, `insuranceExpiryMillis`,
+                        '', '', '', ''
+                    FROM `car_profile`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE `car_profile`")
+                db.execSQL("ALTER TABLE `car_profile_v2` RENAME TO `car_profile`")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `custom_car_specs` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `brand` TEXT NOT NULL,
+                        `model` TEXT NOT NULL,
+                        `years` TEXT NOT NULL,
+                        `bodyTypeName` TEXT NOT NULL,
+                        `engine` TEXT NOT NULL,
+                        `powerHp` TEXT NOT NULL,
+                        `fuelOctane` TEXT NOT NULL,
+                        `oilViscosity` TEXT NOT NULL,
+                        `oilStandard` TEXT NOT NULL,
+                        `oilCapacityLiters` TEXT NOT NULL,
+                        `coolantSpec` TEXT NOT NULL,
+                        `tirePressurePsi` TEXT NOT NULL,
+                        `oilIntervalKm` INTEGER NOT NULL
                     )
                     """.trimIndent()
                 )
             }
         }
 
-        private val MIGRATION_2_3 = object : Migration(2, 3) {
+        internal val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // Recreate car_profile with AUTOINCREMENT primary key for multi-car garage
+                // Recreate car_profile without SQLite DEFAULT mismatch and with AUTOINCREMENT
                 db.execSQL(
                     """
-                    CREATE TABLE IF NOT EXISTS car_profile_new (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                        make TEXT NOT NULL,
-                        model TEXT NOT NULL,
-                        year INTEGER NOT NULL,
-                        plate TEXT NOT NULL,
-                        currentOdometerKm INTEGER NOT NULL,
-                        licenseExpiryMillis INTEGER NOT NULL,
-                        insuranceExpiryMillis INTEGER NOT NULL,
-                        fuelSpec TEXT NOT NULL,
-                        oilSpec TEXT NOT NULL,
-                        oilCapacity TEXT NOT NULL,
-                        tirePressure TEXT NOT NULL
+                    CREATE TABLE IF NOT EXISTS `car_profile_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `make` TEXT NOT NULL,
+                        `model` TEXT NOT NULL,
+                        `year` INTEGER NOT NULL,
+                        `plate` TEXT NOT NULL,
+                        `currentOdometerKm` INTEGER NOT NULL,
+                        `licenseExpiryMillis` INTEGER NOT NULL,
+                        `insuranceExpiryMillis` INTEGER NOT NULL,
+                        `fuelSpec` TEXT NOT NULL,
+                        `oilSpec` TEXT NOT NULL,
+                        `oilCapacity` TEXT NOT NULL,
+                        `tirePressure` TEXT NOT NULL
                     )
                     """.trimIndent()
                 )
                 db.execSQL(
                     """
-                    INSERT INTO car_profile_new (
-                        id, make, model, year, plate, currentOdometerKm,
-                        licenseExpiryMillis, insuranceExpiryMillis,
-                        fuelSpec, oilSpec, oilCapacity, tirePressure
+                    INSERT INTO `car_profile_new` (
+                        `id`, `make`, `model`, `year`, `plate`, `currentOdometerKm`,
+                        `licenseExpiryMillis`, `insuranceExpiryMillis`,
+                        `fuelSpec`, `oilSpec`, `oilCapacity`, `tirePressure`
                     )
                     SELECT
-                        id, make, model, year, plate, currentOdometerKm,
-                        licenseExpiryMillis, insuranceExpiryMillis,
-                        fuelSpec, oilSpec, oilCapacity, tirePressure
-                    FROM car_profile
+                        `id`, `make`, `model`, `year`, `plate`, `currentOdometerKm`,
+                        `licenseExpiryMillis`, `insuranceExpiryMillis`,
+                        `fuelSpec`, `oilSpec`, `oilCapacity`, `tirePressure`
+                    FROM `car_profile`
                     """.trimIndent()
                 )
-                db.execSQL("DROP TABLE car_profile")
-                db.execSQL("ALTER TABLE car_profile_new RENAME TO car_profile")
+                db.execSQL("DROP TABLE `car_profile`")
+                db.execSQL("ALTER TABLE `car_profile_new` RENAME TO `car_profile`")
 
-                // Scope existing maintenance items & service logs to carId = 1
-                db.execSQL("ALTER TABLE maintenance_items ADD COLUMN carId INTEGER NOT NULL DEFAULT 1")
-                db.execSQL("ALTER TABLE service_logs ADD COLUMN carId INTEGER NOT NULL DEFAULT 1")
+                // Recreate maintenance_items with carId (no SQLite DEFAULT so Room schema matches verbatim)
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `maintenance_items_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `carId` INTEGER NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `iconKey` TEXT NOT NULL,
+                        `intervalKm` INTEGER,
+                        `intervalDays` INTEGER,
+                        `lastDoneKm` INTEGER NOT NULL,
+                        `lastDoneDateMillis` INTEGER NOT NULL,
+                        `remindBeforeKm` INTEGER NOT NULL,
+                        `remindBeforeDays` INTEGER NOT NULL,
+                        `isLicenseRenewal` INTEGER NOT NULL,
+                        `isCustom` INTEGER NOT NULL,
+                        `sortOrder` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO `maintenance_items_new` (
+                        `id`, `carId`, `name`, `iconKey`, `intervalKm`, `intervalDays`,
+                        `lastDoneKm`, `lastDoneDateMillis`, `remindBeforeKm`, `remindBeforeDays`,
+                        `isLicenseRenewal`, `isCustom`, `sortOrder`
+                    )
+                    SELECT
+                        `id`, 1, `name`, `iconKey`, `intervalKm`, `intervalDays`,
+                        `lastDoneKm`, `lastDoneDateMillis`, `remindBeforeKm`, `remindBeforeDays`,
+                        `isLicenseRenewal`, `isCustom`, `sortOrder`
+                    FROM `maintenance_items`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE `maintenance_items`")
+                db.execSQL("ALTER TABLE `maintenance_items_new` RENAME TO `maintenance_items`")
+
+                // Recreate service_logs with carId (no SQLite DEFAULT so Room schema matches verbatim)
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `service_logs_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `carId` INTEGER NOT NULL,
+                        `maintenanceItemId` INTEGER,
+                        `serviceName` TEXT NOT NULL,
+                        `dateMillis` INTEGER NOT NULL,
+                        `odometerKm` INTEGER NOT NULL,
+                        `costEgp` REAL NOT NULL,
+                        `notes` TEXT NOT NULL,
+                        `invoicePhotoPath` TEXT
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO `service_logs_new` (
+                        `id`, `carId`, `maintenanceItemId`, `serviceName`,
+                        `dateMillis`, `odometerKm`, `costEgp`, `notes`, `invoicePhotoPath`
+                    )
+                    SELECT
+                        `id`, 1, `maintenanceItemId`, `serviceName`,
+                        `dateMillis`, `odometerKm`, `costEgp`, `notes`, `invoicePhotoPath`
+                    FROM `service_logs`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE `service_logs`")
+                db.execSQL("ALTER TABLE `service_logs_new` RENAME TO `service_logs`")
 
                 // New table for per-car maintenance reminder notes
                 db.execSQL(
                     """
-                    CREATE TABLE IF NOT EXISTS car_notes (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                        carId INTEGER NOT NULL,
-                        title TEXT NOT NULL,
-                        note TEXT NOT NULL,
-                        remindAtMillis INTEGER,
-                        isDone INTEGER NOT NULL,
-                        createdAtMillis INTEGER NOT NULL
+                    CREATE TABLE IF NOT EXISTS `car_notes` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `carId` INTEGER NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `remindAtMillis` INTEGER,
+                        `isDone` INTEGER NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL
                     )
                     """.trimIndent()
                 )
