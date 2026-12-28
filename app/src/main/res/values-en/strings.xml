@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Arabiti</string>
+    <string name="notification_channel_name">Maintenance Reminders</string>
+    <string name="notification_channel_desc">Reminders before car maintenance, license, and insurance due dates</string>
+</resources>

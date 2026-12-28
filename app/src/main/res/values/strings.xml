@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">عربيتى</string>
+    <string name="notification_channel_name">تنبيهات الصيانة</string>
+    <string name="notification_channel_desc">تنبيهات قبل ميعاد صيانة العربية وتجديد الرخصة والتأمين</string>
+</resources>

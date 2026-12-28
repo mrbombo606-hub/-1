@@ -1,0 +1,6 @@
+{
+  "name": "عربيتى",
+  "description": "متابعة صيانة عربيتك وعدّاد الكيلومترات وسجل المصاريف والتنبيهات — أوفلاين بالكامل وبالعامية المصرية",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
